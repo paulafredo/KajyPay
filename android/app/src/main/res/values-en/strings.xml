@@ -3,25 +3,35 @@
     <!-- English translation (device language = English) -->
     <string name="app_name">Kajy Pay</string>
 
+    <!-- Navigation -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_history">Payments</string>
+    <string name="nav_settings">Settings</string>
+
     <!-- Status -->
     <string name="status_init">Initializing…</string>
-    <string name="status_configure">Set the URL and API key (Server settings).</string>
+    <string name="status_configure">Set the URL and API key in Settings.</string>
     <string name="status_no_sms">SMS permission missing. Tap "Allow SMS".</string>
     <string name="status_active">Active — listening for Mobile Money payments.</string>
     <string name="counts_format">Sent: %1$d   Failed: %2$d   Last: %3$s</string>
     <string name="last_none">none</string>
     <string name="last_ok">(OK)</string>
     <string name="last_fail">(failed)</string>
-    <string name="today_format">Today: %1$s Ar — %2$d payment(s)</string>
+
+    <!-- Stats -->
+    <string name="today_label">Today</string>
+    <string name="total_label">All time</string>
+    <string name="amount_ar">%1$s Ar</string>
+    <string name="payments_count">%1$d payment(s)</string>
 
     <!-- Buttons -->
     <string name="btn_allow_sms">Allow SMS</string>
     <string name="btn_battery">Battery</string>
-    <string name="btn_server_settings">Server settings</string>
     <string name="btn_save">Save</string>
     <string name="btn_test">Test</string>
 
     <!-- Fields -->
+    <string name="section_server">Server</string>
     <string name="hint_url">Backend URL (https://…vercel.app)</string>
     <string name="hint_api_key">API key</string>
     <string name="hint_device">Device ID (e.g. phone-01)</string>
@@ -32,12 +42,18 @@
     <string name="op_airtel">Airtel Money</string>
     <string name="op_orange">Orange Money</string>
 
+    <!-- Filters -->
+    <string name="filter_all">All</string>
+    <string name="filter_received">Received</string>
+    <string name="filter_used">Used</string>
+
     <!-- List -->
-    <string name="section_recent">Recent payments</string>
     <string name="empty_list">No payments yet.\nPull down to refresh.</string>
     <string name="status_received">RECEIVED</string>
     <string name="status_used">USED</string>
     <string name="unknown_sender">Unknown sender</string>
+    <string name="ref_label">Ref</string>
+    <string name="from_label">From: %1$s</string>
 
     <!-- Messages -->
     <string name="toast_saved">Saved</string>
@@ -50,5 +66,5 @@
     <string name="notif_channel">Payment listener</string>
     <string name="notif_channel_desc">Monitoring Mobile Money SMS</string>
     <string name="notif_title">Kajy Pay active</string>
-    <string name="notif_text">Monitoring MVola / Airtel Money</string>
+    <string name="notif_text">Monitoring MVola / Airtel / Orange</string>
 </resources>

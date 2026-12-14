@@ -46,6 +46,27 @@ TZ_MG = timezone(timedelta(hours=3))
 app = FastAPI(title="Kajy Pay API", version="2.0")
 
 
+class _StripVercelPrefix:
+    """Filet de securite : si Vercel transmet le chemin reecrit (/api/index/...)
+    au lieu du chemin original, on retire le prefixe pour retrouver nos routes.
+    Applique tout en bas du fichier, apres l'enregistrement des routes."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") == "http":
+            path = scope.get("path", "")
+            for prefix in ("/api/index", "/api"):
+                if path == prefix or path.startswith(prefix + "/"):
+                    new_path = path[len(prefix):] or "/"
+                    scope = dict(scope)
+                    scope["path"] = new_path
+                    scope["raw_path"] = new_path.encode()
+                    break
+        await self.inner(scope, receive, send)
+
+
 def fail(status: int, message: str):
     raise HTTPException(status, detail={"success": False, "message": message})
 
@@ -205,3 +226,8 @@ def consume(data: ConsumeIn, authorization: Optional[str] = Header(default=None)
         "order_id": row["order_id"],
         "reference": row["reference"],
     }
+
+
+# Applique le filet de securite (voir _StripVercelPrefix plus haut).
+# Vercel sert la variable `app`, qui enveloppe l'app FastAPI avec ses routes.
+app = _StripVercelPrefix(app)

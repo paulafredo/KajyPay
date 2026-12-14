@@ -1,13 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#0B6E4F</color>
-    <color name="brand_dark">#07553C</color>
-    <color name="accent">#F2A900</color>
-    <color name="bg">#F5F6F8</color>
-    <color name="ok">#1E8E3E</color>
-    <color name="warn">#C5221F</color>
-    <color name="used">#5F6368</color>
+    <!-- Palette sombre Kajy Pay -->
+    <color name="bg">#0E1116</color>
+    <color name="card">#171B22</color>
+    <color name="card_stroke">#232A33</color>
+    <color name="accent">#2BD576</color>
+    <color name="accent_dim">#1B4D32</color>
+    <color name="on_accent">#06220F</color>
+    <color name="text">#E8EAED</color>
+    <color name="muted">#9AA0A6</color>
     <color name="white">#FFFFFF</color>
-    <color name="text">#1A1C1E</color>
-    <color name="muted">#5F6368</color>
+
+    <!-- Statuts -->
+    <color name="ok">#2BD576</color>
+    <color name="warn">#F97066</color>
+    <color name="used">#5F6368</color>
+
+    <!-- Couleurs par operateur -->
+    <color name="op_mvola">#F2C500</color>
+    <color name="op_airtel">#FF4D5E</color>
+    <color name="op_orange">#FF7900</color>
+
+    <!-- Compat (anciens noms encore references) -->
+    <color name="brand">#2BD576</color>
+    <color name="brand_dark">#0E1116</color>
 </resources>

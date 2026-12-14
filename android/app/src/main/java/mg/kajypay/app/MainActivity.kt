@@ -32,6 +32,7 @@ class MainActivity : AppCompatActivity() {
     private val adapter = TransactionAdapter()
     private val io = CoroutineScope(Dispatchers.IO)
     private val nf = NumberFormat.getInstance(Locale.FRANCE)
+    private var allTx: List<Tx> = emptyList()
 
     private val reqSms =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { refreshStatus() }
@@ -44,40 +45,44 @@ class MainActivity : AppCompatActivity() {
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
 
-        b.recycler.layoutManager = LinearLayoutManager(this)
-        b.recycler.adapter = adapter
+        // --- Liste des paiements ---
+        b.pageHistory.recycler.layoutManager = LinearLayoutManager(this)
+        b.pageHistory.recycler.adapter = adapter
+        b.pageHistory.swipe.setOnRefreshListener { loadTransactions() }
+        b.pageHistory.chipStatus.setOnCheckedStateChangeListener { _, _ -> applyFilters() }
+        b.pageHistory.chipOp.setOnCheckedStateChangeListener { _, _ -> applyFilters() }
 
-        // Pre-remplissage config
-        b.edUrl.setText(Config.serverUrl(this))
-        b.edKey.setText(Config.apiKey(this))
-        b.edDevice.setText(Config.deviceId(this))
+        // --- Reglages ---
+        b.pageSettings.edUrl.setText(Config.serverUrl(this))
+        b.pageSettings.edKey.setText(Config.apiKey(this))
+        b.pageSettings.edDevice.setText(Config.deviceId(this))
+        b.pageSettings.swMvola.isChecked = Config.opEnabled(this, "mvola")
+        b.pageSettings.swAirtel.isChecked = Config.opEnabled(this, "airtel")
+        b.pageSettings.swOrange.isChecked = Config.opEnabled(this, "orange")
+        b.pageSettings.swMvola.setOnCheckedChangeListener { _, on -> Config.setOpEnabled(this, "mvola", on) }
+        b.pageSettings.swAirtel.setOnCheckedChangeListener { _, on -> Config.setOpEnabled(this, "airtel", on) }
+        b.pageSettings.swOrange.setOnCheckedChangeListener { _, on -> Config.setOpEnabled(this, "orange", on) }
 
-        // Toggles operateurs (MVola / Airtel / Orange)
-        b.swMvola.isChecked = Config.opEnabled(this, "mvola")
-        b.swAirtel.isChecked = Config.opEnabled(this, "airtel")
-        b.swOrange.isChecked = Config.opEnabled(this, "orange")
-        b.swMvola.setOnCheckedChangeListener { _, on -> Config.setOpEnabled(this, "mvola", on) }
-        b.swAirtel.setOnCheckedChangeListener { _, on -> Config.setOpEnabled(this, "airtel", on) }
-        b.swOrange.setOnCheckedChangeListener { _, on -> Config.setOpEnabled(this, "orange", on) }
-
-        b.btnToggleSettings.setOnClickListener {
-            b.settingsCard.visibility =
-                if (b.settingsCard.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-        }
-
-        b.btnSave.setOnClickListener {
+        b.pageSettings.btnSave.setOnClickListener {
             saveConfig()
             Toast.makeText(this, R.string.toast_saved, Toast.LENGTH_SHORT).show()
             ensureServiceRunning()
             refreshStatus()
-            loadData()
+            loadTransactions()
         }
+        b.pageSettings.btnTest.setOnClickListener { testConnection() }
 
-        b.btnTest.setOnClickListener { testConnection() }
-        b.btnPermission.setOnClickListener { reqSms.launch(Manifest.permission.RECEIVE_SMS) }
-        b.btnBattery.setOnClickListener { requestIgnoreBattery() }
+        // --- Tableau de bord ---
+        b.pageDashboard.btnPermission.setOnClickListener {
+            reqSms.launch(Manifest.permission.RECEIVE_SMS)
+        }
+        b.pageDashboard.btnBattery.setOnClickListener { requestIgnoreBattery() }
 
-        b.swipe.setOnRefreshListener { loadData() }
+        // --- Navigation ---
+        b.bottomNav.setOnItemSelectedListener { item ->
+            showPage(item.itemId); true
+        }
+        showPage(R.id.nav_dashboard)
 
         askNotificationPermission()
         ensureServiceRunning()
@@ -86,47 +91,76 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshStatus()
-        if (Config.isConfigured(this)) loadData()
+        if (Config.isConfigured(this)) loadTransactions()
+    }
+
+    // ---------- Navigation ----------
+    private fun showPage(id: Int) {
+        b.pageDashboard.root.visibility = if (id == R.id.nav_dashboard) View.VISIBLE else View.GONE
+        b.pageHistory.root.visibility = if (id == R.id.nav_history) View.VISIBLE else View.GONE
+        b.pageSettings.root.visibility = if (id == R.id.nav_settings) View.VISIBLE else View.GONE
+        b.toolbar.title = getString(when (id) {
+            R.id.nav_history -> R.string.nav_history
+            R.id.nav_settings -> R.string.nav_settings
+            else -> R.string.app_name
+        })
     }
 
     private fun saveConfig() {
-        Config.save(this, b.edUrl.text.toString(), b.edKey.text.toString(),
-            b.edDevice.text.toString())
+        Config.save(this,
+            b.pageSettings.edUrl.text.toString(),
+            b.pageSettings.edKey.text.toString(),
+            b.pageSettings.edDevice.text.toString())
     }
 
-    // ---------- Etat ----------
+    // ---------- Tableau de bord ----------
     private fun refreshStatus() {
         val sms = hasSms()
         val configured = Config.isConfigured(this)
-        b.txtStatus.text = getString(when {
+        val active = configured && sms
+        b.pageDashboard.txtStatus.text = getString(when {
             !configured -> R.string.status_configure
             !sms -> R.string.status_no_sms
             else -> R.string.status_active
         })
+        b.pageDashboard.statusDot.background.setTint(
+            ContextCompat.getColor(this, if (active) R.color.ok else R.color.warn))
+
         val last = Config.lastEventTime(this)
         val lastStr = if (last == 0L) getString(R.string.last_none)
         else SimpleDateFormat("dd/MM HH:mm", Locale.FRANCE).format(Date(last)) + " " +
             getString(if (Config.lastEventOk(this)) R.string.last_ok else R.string.last_fail)
-        b.txtCounts.text = getString(R.string.counts_format,
+        b.pageDashboard.txtCounts.text = getString(R.string.counts_format,
             Config.countSent(this), Config.countFailed(this), lastStr)
     }
 
-    // ---------- Donnees (liste + stats) ----------
-    private fun loadData() {
-        if (!Config.isConfigured(this)) { b.swipe.isRefreshing = false; return }
-        b.swipe.isRefreshing = true
+    private fun refreshStats() {
+        io.launch {
+            val stats = try { Api.fetchStats(applicationContext) } catch (_: Exception) { null }
+            if (stats != null) withContext(Dispatchers.Main) {
+                b.pageDashboard.txtTodayAmount.text =
+                    getString(R.string.amount_ar, nf.format(stats.todayAmount))
+                b.pageDashboard.txtTodayCount.text =
+                    getString(R.string.payments_count, stats.todayCount)
+                b.pageDashboard.txtTotalAmount.text =
+                    getString(R.string.amount_ar, nf.format(stats.allAmount))
+                b.pageDashboard.txtTotalCount.text =
+                    getString(R.string.payments_count, stats.allCount)
+            }
+        }
+    }
+
+    // ---------- Paiements ----------
+    private fun loadTransactions() {
+        if (!Config.isConfigured(this)) { b.pageHistory.swipe.isRefreshing = false; return }
+        b.pageHistory.swipe.isRefreshing = true
+        refreshStats()
         io.launch {
             try {
-                val list = Api.fetchTransactions(applicationContext, 50)
-                val stats = try { Api.fetchStats(applicationContext) } catch (_: Exception) { null }
+                val list = Api.fetchTransactions(applicationContext, 100)
                 withContext(Dispatchers.Main) {
-                    adapter.submit(list)
-                    b.empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
-                    if (stats != null) {
-                        b.txtToday.text = getString(R.string.today_format,
-                            nf.format(stats.todayAmount), stats.todayCount)
-                        b.txtToday.visibility = View.VISIBLE
-                    }
+                    allTx = list
+                    applyFilters()
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
@@ -135,9 +169,30 @@ class MainActivity : AppCompatActivity() {
                         Toast.LENGTH_LONG).show()
                 }
             } finally {
-                withContext(Dispatchers.Main) { b.swipe.isRefreshing = false }
+                withContext(Dispatchers.Main) { b.pageHistory.swipe.isRefreshing = false }
             }
         }
+    }
+
+    private fun applyFilters() {
+        val h = b.pageHistory
+        val status = when {
+            h.chStUnused.isChecked -> "UNUSED"
+            h.chStUsed.isChecked -> "USED"
+            else -> null
+        }
+        val op = when {
+            h.chOpMvola.isChecked -> "TELMA_MVOLA"
+            h.chOpAirtel.isChecked -> "AIRTEL"
+            h.chOpOrange.isChecked -> "ORANGE"
+            else -> null
+        }
+        val filtered = allTx.filter {
+            (status == null || it.status == status) && (op == null || it.operator == op)
+        }
+        adapter.submit(filtered)
+        h.txtCount.text = getString(R.string.payments_count, filtered.size)
+        h.empty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun testConnection() {

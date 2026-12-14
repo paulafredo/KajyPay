@@ -1,8 +1,8 @@
 package mg.kajypay.app
 
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import mg.kajypay.app.databinding.ItemTransactionBinding
 import java.text.NumberFormat
@@ -33,27 +33,41 @@ class TransactionAdapter : RecyclerView.Adapter<TransactionAdapter.VH>() {
     override fun onBindViewHolder(holder: VH, position: Int) {
         val t = items[position]
         val ctx = holder.itemView.context
-        holder.b.amount.text = "${nf.format(t.amount)} Ar"
 
+        // Operateur : nom + couleur
+        val (opLabel, opColor) = when (t.operator) {
+            "TELMA_MVOLA" -> "MVola" to R.color.op_mvola
+            "AIRTEL" -> "Airtel Money" to R.color.op_airtel
+            "ORANGE" -> "Orange Money" to R.color.op_orange
+            else -> t.operator to R.color.muted
+        }
+        val color = ContextCompat.getColor(ctx, opColor)
+        holder.b.opName.text = opLabel
+        holder.b.opName.setTextColor(color)
+        holder.b.opDot.background.setTint(color)
+
+        // Montant
+        holder.b.amount.text = "+${nf.format(t.amount)} Ar"
+
+        // Reference
+        holder.b.ref.text = t.reference
+
+        // Expediteur
         val name = t.senderName?.takeIf { it.isNotBlank() && it != "null" }
         val num = t.senderMsisdn?.takeIf { it.isNotBlank() && it != "null" }
-        holder.b.who.text = listOfNotNull(name, num).joinToString(" - ")
+        val who = listOfNotNull(name, num).joinToString(" - ")
             .ifEmpty { ctx.getString(R.string.unknown_sender) }
+        holder.b.who.text = ctx.getString(R.string.from_label, who)
 
-        val op = when (t.operator) {
-            "TELMA_MVOLA" -> "MVola"
-            "AIRTEL" -> "Airtel"
-            "ORANGE" -> "Orange"
-            else -> t.operator
-        }
-        val time = t.txTime?.take(16)?.replace("T", " ") ?: ""
-        holder.b.meta.text = "$op - Ref ${t.reference}  $time".trim()
+        // Heure
+        holder.b.time.text = t.txTime?.take(16)?.replace("T", " ") ?: ""
 
+        // Statut
         val used = t.status == "USED"
         holder.b.status.text =
             ctx.getString(if (used) R.string.status_used else R.string.status_received)
         holder.b.status.background.setTint(
-            if (used) Color.parseColor("#5F6368") else Color.parseColor("#1E8E3E")
+            ContextCompat.getColor(ctx, if (used) R.color.used else R.color.ok)
         )
     }
 }
