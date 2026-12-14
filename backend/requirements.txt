@@ -1,0 +1,6 @@
+fastapi==0.115.5
+pydantic==2.9.2
+# Base MongoDB (par defaut)
+pymongo==4.10.1
+# Base Postgres (optionnelle) - decommente si tu utilises DB_BACKEND=postgres
+# psycopg[binary]==3.2.3

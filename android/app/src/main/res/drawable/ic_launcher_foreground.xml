@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Bulle de message -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,34 h48 a8,8 0 0 1 8,8 v30 a8,8 0 0 1 -8,8 H48 l-14,12 v-12 h-4 a8,8 0 0 1 -8,-8 V42 a8,8 0 0 1 8,-8 z" />
+    <!-- Symbole Ariary / montant -->
+    <path
+        android:fillColor="#0B6E4F"
+        android:pathData="M54,46 l-7,14 h4 l1.6,-3.4 h2.8 L58,60 h4 z M53.2,54.8 L54,52.8 l0.8,2 z" />
+    <path
+        android:fillColor="#0B6E4F"
+        android:pathData="M44,64 h20 v3 h-20 z" />
+</vector>

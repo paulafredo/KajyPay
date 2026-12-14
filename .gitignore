@@ -1,0 +1,32 @@
+# --- Secrets (ne JAMAIS commiter) ---
+.env
+*.env
+!.env.example
+*.keystore
+*.jks
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# --- Vercel ---
+.vercel/
+
+# --- Android / Gradle ---
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/captures/
+*.apk
+*.aab
+
+# --- IDE / OS ---
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
