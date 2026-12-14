@@ -98,10 +98,45 @@ def parse_airtel(body: str) -> Optional[dict]:
 
 
 # ---------------------------------------------------------------------------
-# ORANGE - a implementer plus tard (ajouter le regex + parser ici)
+# ORANGE - Orange Money (pas de nom, date encodee dans le Trans Id)
+# Exemple (les retours a la ligne au milieu sont possibles) :
+#   "Vous avez recu un transfert de 173000Ar venant du 0373568857 Nouveau Solde:
+#    180239Ar. Trans Id:
+#    PP261210.1443.C96031. Orange Money vous remercie. ..."
+#   PP 261210 .1443 -> 2026-12-10 14:43
 # ---------------------------------------------------------------------------
+ORANGE_RE = re.compile(
+    r"Vous\s+avez\s+recu\s+un\s+transfert\s+de\s*([\d\s ]+?)\s*Ar\s+"
+    r"venant\s+du\s+(0\d{9})"
+    r".*?Nouveau\s+Solde\s*:\s*([\d\s ]+?)\s*Ar"
+    r".*?Trans\s*Id\s*:\s*([A-Z]{2}(\d{6})\.(\d{4})\.[A-Z0-9]+)",
+    re.IGNORECASE | re.DOTALL,  # DOTALL : tolere les retours a la ligne
+)
+
+
 def parse_orange(body: str) -> Optional[dict]:
-    return None
+    m = ORANGE_RE.search(body)
+    if not m:
+        return None
+    amount, msisdn, balance, ref, date6, time4 = m.groups()
+
+    tx_time = None
+    try:
+        # date6 = YYMMDD, time4 = HHMM (encodes dans le Trans Id)
+        tx_time = datetime.strptime(f"{date6} {time4}", "%y%m%d %H%M")
+    except ValueError:
+        pass
+
+    return {
+        "operator": "ORANGE",
+        "amount": _to_int(amount),
+        "sender_name": None,
+        "sender_msisdn": msisdn,
+        "reason": None,
+        "balance": _to_int(balance),
+        "reference": ref,
+        "tx_time": tx_time,
+    }
 
 
 # Routage par expediteur du SMS (sender). On accepte quelques variantes de nom.

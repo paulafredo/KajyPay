@@ -102,6 +102,15 @@ demande d'exemption d'optimisation batterie. minSdk 26 (Android 8+).
 - Les SMS non-Mobile Money sont **ignorés** → l'app ne consomme des données
   que pour les vrais paiements (payload JSON minimal, envoi immédiat).
 
-## 4. Ajouter Orange plus tard
-Dans `backend/app/parsers.py` : complète `parse_orange()` avec le regex du SMS
-Orange Money, et ajoute « ORANGE MONEY » dans `Config.ALLOWED_SENDERS` (APK).
+## 4. Opérateurs supportés
+Les **3 opérateurs malgaches** sont parsés côté serveur (`backend/app/parsers.py`) :
+
+| Opérateur | Expéditeur SMS | Particularités |
+|-----------|----------------|----------------|
+| Telma MVola | `MVola` | nom + raison inclus dans le SMS |
+| Airtel Money | `AirtelMoney` | malgache, date/heure encodée dans la Ref (`REFCI...`) |
+| Orange Money | `OrangeMoney` | date/heure encodée dans le Trans Id (`PPyymmdd.hhmm...`) |
+
+Si un opérateur change le format de ses SMS, il suffit de mettre à jour le
+regex côté serveur — **pas besoin de republier l'APK** (le SMS brut est
+conservé en base dans `raw_body` pour re-parser au besoin).
