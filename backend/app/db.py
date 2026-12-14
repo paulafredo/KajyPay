@@ -41,9 +41,15 @@ def consume_transaction(operator, reference, order_id):
     return _impl().consume_transaction(operator, reference, order_id)
 
 
-def list_transactions(operator=None, status=None, limit=50, skip=0):
-    return _impl().list_transactions(operator, status, limit, skip)
+def list_transactions(operator=None, status=None, limit=50, skip=0,
+                      q=None, date_from=None, date_to=None):
+    return _impl().list_transactions(operator, status, limit, skip,
+                                     q, date_from, date_to)
 
 
 def stats_since(since_dt=None):
     return _impl().stats_since(since_dt)
+
+
+def stats_daily(since_dt):
+    return _impl().stats_daily(since_dt)

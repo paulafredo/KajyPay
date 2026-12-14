@@ -59,12 +59,21 @@ def find_transaction(operator, amount, reference, msisdn):
         return cur.fetchone()
 
 
-def list_transactions(operator=None, status=None, limit=50, skip=0):
+def list_transactions(operator=None, status=None, limit=50, skip=0,
+                      q=None, date_from=None, date_to=None):
     clauses, params = [], []
     if operator:
         clauses.append("operator = %s"); params.append(operator)
     if status:
         clauses.append("status = %s"); params.append(status)
+    if q:
+        like = f"%{q}%"
+        clauses.append("(reference ILIKE %s OR sender_msisdn ILIKE %s OR sender_name ILIKE %s)")
+        params.extend([like, like, like])
+    if date_from:
+        clauses.append("created_at >= %s"); params.append(date_from)
+    if date_to:
+        clauses.append("created_at <= %s"); params.append(date_to)
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
     with _conn() as conn, conn.cursor() as cur:
         cur.execute(f"SELECT count(*) AS n FROM transactions{where}", params)
@@ -75,6 +84,20 @@ def list_transactions(operator=None, status=None, limit=50, skip=0):
             params + [int(limit), int(skip)],
         )
         return cur.fetchall(), total
+
+
+def stats_daily(since_dt, tz_offset="+03:00"):
+    """Totaux par jour (heure de Madagascar) depuis since_dt."""
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT to_char((created_at + interval '3 hours')::date, 'YYYY-MM-DD') AS d, "
+            "count(*) AS n, coalesce(sum(amount),0) AS total "
+            "FROM transactions WHERE created_at >= %s "
+            "GROUP BY d ORDER BY d", (since_dt,))
+        return [
+            {"date": r["d"], "count": r["n"], "amount": int(r["total"])}
+            for r in cur.fetchall()
+        ]
 
 
 def stats_since(since_dt):

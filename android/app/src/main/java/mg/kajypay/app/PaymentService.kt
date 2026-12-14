@@ -22,9 +22,13 @@ class PaymentService : Service() {
         const val NOTIF_ID = 1001
 
         fun start(ctx: Context) {
-            val i = Intent(ctx, PaymentService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.startForegroundService(i)
-            else ctx.startService(i)
+            // try/catch : Android 15+ peut refuser un demarrage depuis le boot.
+            // Pas grave : le SmsReceiver reveille l'app a chaque SMS de toute facon.
+            try {
+                val i = Intent(ctx, PaymentService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.startForegroundService(i)
+                else ctx.startService(i)
+            } catch (_: Exception) { }
         }
     }
 

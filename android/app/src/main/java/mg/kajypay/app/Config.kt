@@ -45,6 +45,12 @@ object Config {
     fun isConfigured(ctx: Context) =
         serverUrl(ctx).isNotEmpty() && apiKey(ctx).isNotEmpty()
 
+    // --- Notification a chaque paiement recu ---
+    fun notifyEnabled(ctx: Context): Boolean = get(ctx).getBoolean("notify_payment", true)
+    fun setNotifyEnabled(ctx: Context, on: Boolean) {
+        get(ctx).edit().putBoolean("notify_payment", on).apply()
+    }
+
     // --- Toggles par operateur (comme PayTrace : activable/desactivable) ---
     fun opEnabled(ctx: Context, op: String): Boolean =
         get(ctx).getBoolean("op_$op", true)  // tout actif par defaut

@@ -69,13 +69,49 @@ object Sender {
             if (code !in 200..299) return false
             // Comme PayTrace : succes seulement si le serveur repond success:true
             val text = conn.inputStream.bufferedReader().use { it.readText() }
-            JSONObject(text).optBoolean("success", false)
+            val resp = JSONObject(text)
+            val ok = resp.optBoolean("success", false)
+            // Notification locale si le serveur a bien enregistre un paiement
+            if (ok && resp.optBoolean("stored", false) && resp.optBoolean("created", false)) {
+                notifyPayment(ctx, resp.optLong("amount"), resp.optString("operator"))
+            }
+            ok
         } catch (e: Exception) {
             Log.w(TAG, "Echec envoi: ${e.message}")
             false
         } finally {
             conn?.disconnect()
         }
+    }
+
+    /** Notification "+X Ar recu" (canal separe, desactivable dans Reglages). */
+    private fun notifyPayment(ctx: Context, amount: Long, operator: String) {
+        if (!Config.notifyEnabled(ctx)) return
+        try {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE)
+                as android.app.NotificationManager
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                nm.createNotificationChannel(
+                    android.app.NotificationChannel(
+                        "payments", ctx.getString(R.string.notif_pay_channel),
+                        android.app.NotificationManager.IMPORTANCE_DEFAULT))
+            }
+            val op = when (operator) {
+                "TELMA_MVOLA" -> "MVola"
+                "AIRTEL" -> "Airtel Money"
+                "ORANGE" -> "Orange Money"
+                else -> operator
+            }
+            val nfAmount = java.text.NumberFormat.getInstance(java.util.Locale.FRANCE)
+                .format(amount)
+            val notif = androidx.core.app.NotificationCompat.Builder(ctx, "payments")
+                .setSmallIcon(android.R.drawable.stat_notify_more)
+                .setContentTitle(ctx.getString(R.string.notif_pay_title, nfAmount))
+                .setContentText(op)
+                .setAutoCancel(true)
+                .build()
+            nm.notify((System.currentTimeMillis() % 100000).toInt(), notif)
+        } catch (_: Exception) { }
     }
 
     private fun hmacSha256(key: String, message: String): String {

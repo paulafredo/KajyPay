@@ -6,7 +6,43 @@
     <!-- Navigation -->
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_history">Payments</string>
+    <string name="nav_docs">API</string>
     <string name="nav_settings">Settings</string>
+
+    <!-- Search / date filters -->
+    <string name="search_hint">Search: ref, number, name, amount…</string>
+    <string name="date_all">All dates</string>
+    <string name="date_today">Today</string>
+    <string name="date_7d">7 days</string>
+    <string name="date_30d">30 days</string>
+
+    <!-- Dashboard -->
+    <string name="chart_title">Income — last 7 days</string>
+    <string name="recent_title">Recent transactions</string>
+    <string name="see_all">See all</string>
+
+    <!-- Transaction detail -->
+    <string name="detail_title">Payment details</string>
+    <string name="detail_operator">Operator</string>
+    <string name="detail_amount">Amount</string>
+    <string name="detail_sender">Sender</string>
+    <string name="detail_number">Number</string>
+    <string name="detail_reason">Reason</string>
+    <string name="detail_balance">Balance after</string>
+    <string name="detail_date">Date</string>
+    <string name="detail_status">Status</string>
+    <string name="copy_ref">Copy reference</string>
+    <string name="copied">Reference copied</string>
+
+    <!-- Docs / About -->
+    <string name="docs_title">API documentation</string>
+    <string name="docs_intro">Integrate Kajy Pay into any project: your site calls these routes with the  Authorization: Bearer API_KEY  header.</string>
+    <string name="btn_github">Source code on GitHub</string>
+    <string name="about_title">About</string>
+    <string name="about_version">Kajy Pay v%1$s — automatic Mobile Money payment verification 🇲🇬</string>
+    <string name="notify_switch">Notify on every received payment</string>
+    <string name="notif_pay_channel">Received payments</string>
+    <string name="notif_pay_title">💰 +%1$s Ar received</string>
 
     <!-- Status -->
     <string name="status_init">Initializing…</string>

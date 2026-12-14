@@ -82,13 +82,27 @@ def find_transaction(operator, amount, reference, msisdn):
     return _clean(doc)
 
 
-def list_transactions(operator=None, status=None, limit=50, skip=0):
+def list_transactions(operator=None, status=None, limit=50, skip=0,
+                      q=None, date_from=None, date_to=None):
+    import re as _re
     from pymongo import DESCENDING
     query = {}
     if operator:
         query["operator"] = operator
     if status:
         query["status"] = status
+    if q:
+        rx = {"$regex": _re.escape(q), "$options": "i"}
+        query["$or"] = [
+            {"reference": rx}, {"sender_msisdn": rx}, {"sender_name": rx},
+        ]
+    if date_from or date_to:
+        rng = {}
+        if date_from:
+            rng["$gte"] = date_from
+        if date_to:
+            rng["$lte"] = date_to
+        query["created_at"] = rng
     col = _col()
     total = col.count_documents(query)
     cursor = (col.find(query)
@@ -97,6 +111,26 @@ def list_transactions(operator=None, status=None, limit=50, skip=0):
                  .limit(int(limit)))
     items = [_clean(d) for d in cursor]
     return items, total
+
+
+def stats_daily(since_dt, tz_offset="+03:00"):
+    """Totaux par jour (heure de Madagascar) depuis since_dt.
+    Renvoie [{'date': 'YYYY-MM-DD', 'count': n, 'amount': a}, ...]."""
+    col = _col()
+    pipeline = [
+        {"$match": {"created_at": {"$gte": since_dt}}},
+        {"$group": {
+            "_id": {"$dateToString": {
+                "format": "%Y-%m-%d", "date": "$created_at", "timezone": tz_offset}},
+            "count": {"$sum": 1},
+            "amount": {"$sum": "$amount"},
+        }},
+        {"$sort": {"_id": 1}},
+    ]
+    return [
+        {"date": r["_id"], "count": r["count"], "amount": r["amount"]}
+        for r in col.aggregate(pipeline)
+    ]
 
 
 def stats_since(since_dt):

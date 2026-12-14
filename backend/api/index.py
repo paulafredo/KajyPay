@@ -177,17 +177,33 @@ def verify(
     }
 
 
+def _parse_dt(value: Optional[str]):
+    """'2026-12-01' ou '2026-12-01T10:00:00' -> datetime (ou None)."""
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        fail(400, f"Date invalide: {value}")
+
+
 @app.get("/transactions")
 def transactions(
     authorization: Optional[str] = Header(default=None),
     operator: Optional[str] = Query(default=None),
     status: Optional[str] = Query(default=None),
+    q: Optional[str] = Query(default=None, max_length=60),
+    date_from: Optional[str] = Query(default=None, alias="from"),
+    date_to: Optional[str] = Query(default=None, alias="to"),
     limit: int = Query(default=50, ge=1, le=200),
     skip: int = Query(default=0, ge=0),
 ):
-    """Liste paginee des paiements recus (tableau de bord / app)."""
+    """Liste paginee des paiements. Filtres : operateur, statut, q (recherche
+    reference/numero/nom), from/to (dates ISO sur created_at)."""
     check_auth(authorization)
-    items, total = db.list_transactions(operator, status, limit, skip)
+    items, total = db.list_transactions(
+        operator, status, limit, skip,
+        q, _parse_dt(date_from), _parse_dt(date_to))
     return {
         "success": True,
         "total": total,
@@ -211,6 +227,20 @@ def stats(authorization: Optional[str] = Header(default=None)):
         "today": {"count": today[0], "amount": today[1]},
         "all_time": {"count": alltime[0], "amount": alltime[1]},
     }
+
+
+@app.get("/stats/daily")
+def stats_daily(
+    authorization: Optional[str] = Header(default=None),
+    days: int = Query(default=7, ge=1, le=90),
+):
+    """Totaux par jour (heure de Madagascar) sur les N derniers jours."""
+    check_auth(authorization)
+    now_mg = datetime.now(TZ_MG)
+    start = (now_mg - timedelta(days=days - 1)).replace(
+        hour=0, minute=0, second=0, microsecond=0)
+    start_utc = start.astimezone(timezone.utc).replace(tzinfo=None)
+    return {"success": True, "days": days, "items": db.stats_daily(start_utc)}
 
 
 @app.post("/transactions/consume")

@@ -8,7 +8,9 @@ import mg.kajypay.app.databinding.ItemTransactionBinding
 import java.text.NumberFormat
 import java.util.Locale
 
-class TransactionAdapter : RecyclerView.Adapter<TransactionAdapter.VH>() {
+class TransactionAdapter(
+    private val onClick: (Tx) -> Unit = {}
+) : RecyclerView.Adapter<TransactionAdapter.VH>() {
 
     private val items = ArrayList<Tx>()
     private val nf = NumberFormat.getInstance(Locale.FRANCE)
@@ -69,5 +71,7 @@ class TransactionAdapter : RecyclerView.Adapter<TransactionAdapter.VH>() {
         holder.b.status.background.setTint(
             ContextCompat.getColor(ctx, if (used) R.color.used else R.color.ok)
         )
+
+        holder.b.root.setOnClickListener { onClick(t) }
     }
 }

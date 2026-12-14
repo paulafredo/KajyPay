@@ -29,6 +29,11 @@
             android:visibility="gone" />
 
         <include
+            android:id="@+id/pageDocs"
+            layout="@layout/view_docs"
+            android:visibility="gone" />
+
+        <include
             android:id="@+id/pageSettings"
             layout="@layout/view_settings"
             android:visibility="gone" />
